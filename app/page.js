@@ -17,7 +17,8 @@ export default function Home() {
 
   const postNewQuestion = async () => {
     if (!studentName || !newQuestion) {
-      alert("ner asuultaa bich");
+      alert("Нэр асуултаа бичээрэй");
+      return;
     }
     const response = await fetch(`${API}/questions`, {
       method: "POST",
@@ -26,7 +27,9 @@ export default function Home() {
     });
     if (response.ok) {
       getQuestionsList();
-      alert("succes");
+      setStudentName("");
+      setNewQuestion("");
+      alert("Амжилттай");
     }
   };
 
@@ -52,11 +55,13 @@ export default function Home() {
           <input
             type="text"
             onChange={handleStudentName}
+            value={studentName}
             placeholder="Таны нэр"
             className="h-20 w-full rounded-2xl border border-gray-300 bg-white px-6 text-xl text-black placeholder:text-gray-500 outline-none"
           />
 
           <input
+            value={newQuestion}
             placeholder="Асуултаа бичнэ үү"
             onChange={handleQuestion}
             className="mt-4 h-[155px] w-full rounded-2xl border border-gray-300 bg-white px-6 py-5 text-xl text-black placeholder:text-gray-500 outline-none"

@@ -1,4 +1,5 @@
 "use client";
+
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -12,11 +13,29 @@ export default function Home() {
   const [author, setAuthor] = useState("");
   const [newAnswer, setNewAnswer] = useState("");
   const [questions, setQuestions] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
   const getQuestionsList = async () => {
-    const questionRes = await fetch(`${API}/questions/${id}`);
-    const questionsList = await questionRes.json();
-    console.log(questionsList);
-    setQuestions(questionsList);
+    try {
+      const questionRes = await fetch(`${API}/questions/${id}`);
+      if (!questionRes.ok) {
+        setError(true);
+        return;
+      }
+      const questionsList = await questionRes.json();
+
+      if (!questionsList) {
+        setError(true);
+        return;
+      }
+      setQuestions(questionsList);
+      setError(false);
+    } catch (error) {
+      console.log(error);
+    } finally {
+      setLoading(false);
+    }
   };
   const getAnswerList = async () => {
     const answerRes = await fetch(`${API}/questions/${id}/answers`);
@@ -26,16 +45,21 @@ export default function Home() {
 
   const newAnswerBtn = async () => {
     if (!author || !newAnswer) {
-      alert("ner hariultaa bich");
+      alert("Нэр хариултаа бичээрэй");
+      return;
     }
     const response = await fetch(`${API}/questions/${id}/answers`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ author: author, answer: newAnswer }),
     });
+
     if (response.ok) {
       getQuestionsList();
-      alert("succes");
+      getAnswerList();
+      setAuthor("");
+      setNewAnswer("");
+      alert("Амжилттай");
     }
   };
 
@@ -50,15 +74,32 @@ export default function Home() {
     getQuestionsList();
     getAnswerList();
   }, []);
-  return (
-    <div className="min-h-screen bg-white px-4 py-8 text-black">
-      {questions.status === 404 ? (
-        <div className="h-screen w-screen flex justify-center items-center">
-          <div className="rounded-[24px] bg-white p-18 shadow-2xl mt-3">
-            <h1 className="text-3xl font-semibold">Ийм асуулт алга!</h1>
-          </div>
+  if (loading) {
+    return (
+      <main className="bg-white w-screen h-screen flex justify-center items-center">
+        <h1 className="text-black text-3xl font-semibold">Aчаалж байна⏳</h1>
+      </main>
+    );
+  }
+  if (error) {
+    return (
+      <div className="h-screen w-screen flex flex-col gap-10 justify-center bg-white items-center">
+        <Link
+          href={`/`}
+          className=" inline-block text-xl font-semibold pr-60 text-black"
+        >
+          ← Бүх асуулт
+        </Link>
+        <div className="rounded-[24px] bg-white p-18 shadow-2xl mt-3">
+          <h1 className="text-3xl font-semibold text-black">
+            Ийм асуулт алга!
+          </h1>
         </div>
-      ) : (
+      </div>
+    );
+  } else {
+    return (
+      <div className="min-h-screen bg-white px-4 py-8 text-black">
         <div className="mx-auto max-w-[600px] rounded-[28px] border border-[#deded5] bg-[#f5f5f1] px-6 py-8 sm:px-7">
           <Link
             href={`/`}
@@ -109,6 +150,7 @@ export default function Home() {
             <input
               type="text"
               onChange={handleAuthor}
+              value={author}
               placeholder="Таны нэр"
               className="h-20 w-full rounded-2xl border border-gray-300 bg-white px-6 text-xl text-black placeholder:text-gray-500 outline-none"
             />
@@ -116,6 +158,7 @@ export default function Home() {
             <input
               placeholder="Хариултаа бичнэ үү"
               onChange={handleAnswer}
+              value={newAnswer}
               className="mt-5 h-[155px] w-full rounded-2xl border border-gray-300 bg-white px-6 py-5 text-xl text-black placeholder:text-gray-500 outline-none"
             />
 
@@ -127,7 +170,7 @@ export default function Home() {
             </button>
           </div>
         </div>
-      )}
-    </div>
-  );
+      </div>
+    );
+  }
 }
